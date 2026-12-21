@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>PuntoAI.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Списки частотных слов (см. THIRD-PARTY-NOTICES.md) -->
+    <EmbeddedResource Include="Data\*.txt.gz" LogicalName="PuntoAI.Core.Data.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>
