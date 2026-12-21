@@ -1,0 +1,67 @@
+name: Build
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # нужно только для публикации релиза по тегу v*
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore
+        run: dotnet restore PuntoAI.sln
+
+      - name: Build
+        run: dotnet build PuntoAI.sln -c Release --no-restore
+
+      - name: Test
+        run: dotnet test tests/PuntoAI.Core.Tests/PuntoAI.Core.Tests.csproj -c Release --no-build --verbosity normal
+
+      - name: Publish (self-contained, single file)
+        run: >
+          dotnet publish src/PuntoAI/PuntoAI.csproj -c Release -r win-x64
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -o publish/self-contained
+
+      - name: Publish (framework-dependent, small)
+        run: >
+          dotnet publish src/PuntoAI/PuntoAI.csproj -c Release -r win-x64
+          --self-contained false
+          -o publish/framework-dependent
+
+      - name: Package
+        shell: pwsh
+        run: |
+          Compress-Archive -Path publish/self-contained/PuntoAI.exe -DestinationPath PuntoAI-win-x64-self-contained.zip
+          Compress-Archive -Path publish/framework-dependent/* -DestinationPath PuntoAI-win-x64-framework-dependent.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PuntoAI-win-x64
+          path: |
+            PuntoAI-win-x64-self-contained.zip
+            PuntoAI-win-x64-framework-dependent.zip
+
+      - name: GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            PuntoAI-win-x64-self-contained.zip
+            PuntoAI-win-x64-framework-dependent.zip
+          generate_release_notes: true
